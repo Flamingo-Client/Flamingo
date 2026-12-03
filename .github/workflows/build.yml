@@ -102,7 +102,7 @@ jobs:
         run: pnpm run electron:${{ matrix.platform }}
 
       - name: Upload installers
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: flamingo-${{ needs.prepare.outputs.version }}-${{ matrix.platform }}
           path: ${{ matrix.artifacts }}
