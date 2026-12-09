@@ -67,7 +67,7 @@
     "@vitejs/plugin-react": "^4.7.0",
     "autoprefixer": "^10.7.0",
     "concurrently": "^9.2.5",
-    "electron": "43.4.0",
+    "electron": "43.9.1",
     "electron-builder": "^25.1.8",
     "postcss": "^8.5.33",
     "rollup-plugin-visualizer": "^7.1.3",
