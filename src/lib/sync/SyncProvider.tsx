@@ -8,6 +8,7 @@ import {
   downloadAllData,
   getMasterKey,
   setupEncryption,
+  SYNC_ENABLED,
 } from './sync-client'
 import { useHistoryStore } from '@/stores/history-store'
 import { useEnvironmentStore } from '@/stores/environment-store'
@@ -24,6 +25,12 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
 
     const initializeSync = async () => {
       const store = useSyncStore.getState()
+
+      // Sync is disabled: keep the logic but never touch the network.
+      if (!SYNC_ENABLED) {
+        store.status = 'disconnected'
+        return
+      }
 
       if (!isConnected()) {
         store.status = 'disconnected'

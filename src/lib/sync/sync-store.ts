@@ -49,6 +49,10 @@ export const useSyncStore = create<SyncStore>()(
 
       // Actions
       connect: async () => {
+        if (!client.SYNC_ENABLED) {
+          set({ status: 'disconnected', error: null })
+          return
+        }
         set({ status: 'connecting', error: null })
         try {
           const response = await client.initSync()

@@ -18,6 +18,11 @@ import {
   hexToArrayBuffer,
 } from './crypto'
 
+// Sync is intentionally disabled for now. The implementation is kept in place
+// so it can be re-enabled later, but no network requests are made while this
+// flag is false.
+export const SYNC_ENABLED = false
+
 const DATA_TYPE_TO_CONFIG_KEY: Record<string, keyof SyncConfig> = {
   history: 'sync_history',
   environment: 'sync_environments',
@@ -100,6 +105,9 @@ async function apiFetch<T>(
   path: string,
   options: RequestInit = {}
 ): Promise<ApiResponse<T>> {
+  if (!SYNC_ENABLED) {
+    throw new Error('Sync is disabled')
+  }
   const serverUrl = await getServerUrl()
   const token = getSessionToken()
   const headers: Record<string, string> = {
@@ -202,7 +210,7 @@ export function clearSession() {
 }
 
 export function isConnected(): boolean {
-  return getSessionToken() !== null
+  return SYNC_ENABLED && getSessionToken() !== null
 }
 
 export async function getSyncConfig(): Promise<SyncConfig | null> {
