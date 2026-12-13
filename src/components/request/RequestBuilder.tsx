@@ -14,10 +14,12 @@ import { useHistoryStore } from '@/stores/history-store'
 import { useEnvironmentStore } from '@/stores/environment-store'
 import { getMethodColor, getMethodBgColor, generateId } from '@/lib/utils'
 import { parseCurl } from '@/lib/curl-parser'
+import { prepareRequest, preparedToFetchBody } from '@/lib/http'
 import { runPreRequestScript, runPostResponseScript } from '@/lib/script-runner'
-import type { HttpMethod, KeyValuePair, BodyType, AuthType, FlamingoRequest } from '@/lib/types'
+import type { HttpMethod, KeyValuePair, AuthType } from '@/lib/types'
 import KeyValueEditor from './KeyValueEditor'
 import BodyEditor from './BodyEditor'
+import CodeSnippets from './CodeSnippets'
 import CollectionPicker from '@/components/CollectionPicker'
 import { Modal } from '@/components/ui/modal'
 
@@ -80,6 +82,7 @@ export default function RequestBuilder() {
   }, [request, updateRequest])
 
   const [savePick, setSavePick] = useState<{ requestId: string } | null>(null)
+  const [codeOpen, setCodeOpen] = useState(false)
 
   const handleSave = useCallback(() => {
     if (!request || !activeTabId) return
@@ -124,65 +127,19 @@ export default function RequestBuilder() {
       allLogs.push({ type: 'info' as const, message: `[pre-request] ${result.error ? 'Failed' : 'Completed'}`, timestamp: Date.now() })
     }
 
-    const url = resolveVariables(request.url)
-    const headers: Record<string, string> = {}
-
-    request.headers
-      .filter((h) => h.enabled && h.key)
-      .forEach((h) => { headers[h.key] = resolveVariables(h.value) })
-
-    const params = request.params
-      .filter((p) => p.enabled && p.key)
-      .map((p) => `${encodeURIComponent(p.key)}=${encodeURIComponent(resolveVariables(p.value))}`)
-      .join('&')
-
-    const fullUrl = params ? `${url}${url.includes('?') ? '&' : '?'}${params}` : url
-
+    const prepared = prepareRequest(request, resolveVariables)
     const startTime = performance.now()
 
     try {
       const fetchOptions: RequestInit = {
-        method: request.method,
-        headers,
+        method: prepared.method,
+        headers: prepared.headers,
       }
 
-      if (request.method !== 'GET' && request.method !== 'HEAD' && request.body.type !== 'none') {
-        if (request.body.type === 'json') {
-          headers['Content-Type'] = 'application/json'
-          fetchOptions.body = request.body.content
-        } else if (request.body.type === 'xml') {
-          headers['Content-Type'] = 'application/xml'
-          fetchOptions.body = request.body.content
-        } else if (request.body.type === 'text') {
-          headers['Content-Type'] = 'text/plain'
-          fetchOptions.body = request.body.content
-        } else if (request.body.type === 'x-www-form-urlencoded') {
-          headers['Content-Type'] = 'application/x-www-form-urlencoded'
-          const formBody = request.body.urlEncoded
-            ?.filter((f) => f.enabled && f.key)
-            .map((f) => `${encodeURIComponent(f.key)}=${encodeURIComponent(resolveVariables(f.value))}`)
-            .join('&')
-          fetchOptions.body = formBody
-        } else if (request.body.type === 'form-data') {
-          const formData = new FormData()
-          request.body.formData
-            ?.filter((f) => f.enabled && f.key)
-            .forEach((f) => formData.append(f.key, resolveVariables(f.value)))
-          fetchOptions.body = formData
-        }
-      }
+      const fetchBody = preparedToFetchBody(prepared)
+      if (fetchBody !== undefined) fetchOptions.body = fetchBody
 
-      if (request.auth.type === 'basic' && request.auth.basic) {
-        headers['Authorization'] = 'Basic ' + btoa(`${request.auth.basic.username}:${request.auth.basic.password}`)
-      } else if (request.auth.type === 'bearer' && request.auth.bearer) {
-        headers['Authorization'] = `Bearer ${request.auth.bearer.token}`
-      } else if (request.auth.type === 'api-key' && request.auth.apiKey) {
-        if (request.auth.apiKey.in === 'header') {
-          headers[request.auth.apiKey.key] = request.auth.apiKey.value
-        }
-      }
-
-      const response = await fetch(fullUrl, fetchOptions)
+      const response = await fetch(prepared.url, fetchOptions)
       const endTime = performance.now()
       const time = endTime - startTime
 
@@ -266,6 +223,14 @@ export default function RequestBuilder() {
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
+  }, [])
+
+  useEffect(() => {
+    const handler = () => {
+      if (useTabStore.getState().getActiveRequest()) setCodeOpen(true)
+    }
+    window.addEventListener('flamingo:generate-code', handler)
+    return () => window.removeEventListener('flamingo:generate-code', handler)
   }, [])
 
   if (!request) {
@@ -353,6 +318,11 @@ export default function RequestBuilder() {
                 <Download className="h-3.5 w-3.5 text-faint" />
                 Export as .flamreq
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => setCodeOpen(true)} className="gap-2.5">
+                <Code2 className="h-3.5 w-3.5 text-faint" />
+                Generate code
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -423,6 +393,8 @@ export default function RequestBuilder() {
           />
         )}
       </Modal>
+
+      <CodeSnippets open={codeOpen} onClose={() => setCodeOpen(false)} request={request} />
     </div>
   )
 }

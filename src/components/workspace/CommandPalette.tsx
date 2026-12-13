@@ -47,6 +47,12 @@ export default function CommandPalette() {
       },
     },
     {
+      id: 'generate-code', title: 'Generate Code', description: 'Copy the current request as cURL, JavaScript, Python or Go', icon: 'Code2', category: 'Requests',
+      action: () => {
+        window.dispatchEvent(new Event('flamingo:generate-code'))
+      },
+    },
+    {
       id: 'toggle-sidebar', title: 'Toggle Sidebar', description: 'Show or hide the sidebar', shortcut: 'Ctrl+B', icon: 'PanelLeft', category: 'View',
       action: () => toggleSidebar(),
     },
