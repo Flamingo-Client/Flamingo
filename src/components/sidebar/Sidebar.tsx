@@ -11,7 +11,6 @@ import {
   PanelLeft,
   Plus,
   Code2,
-  RefreshCcw,
   Github,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -29,16 +28,14 @@ import HistoryPanel from './HistoryPanel'
 import CollectionsPanel from './CollectionsPanel'
 import EnvironmentsPanel from './EnvironmentsPanel'
 import FavoritesPanel from './FavoritesPanel'
-import SyncPanel from './SyncPanel'
 
-type PanelType = 'history' | 'collections' | 'environments' | 'favorites' | 'sync'
+type PanelType = 'history' | 'collections' | 'environments' | 'favorites'
 
 const panels: { id: PanelType; label: string; icon: typeof Beaker }[] = [
   { id: 'history', label: 'History', icon: History },
   { id: 'collections', label: 'Collections', icon: Folder },
   { id: 'environments', label: 'Environments', icon: Beaker },
   { id: 'favorites', label: 'Favorites', icon: Star },
-  { id: 'sync', label: 'Sync', icon: RefreshCcw },
 ]
 
 export default function Sidebar() {
@@ -130,7 +127,6 @@ export default function Sidebar() {
                 {activePanel === 'collections' && <CollectionsPanel />}
                 {activePanel === 'environments' && <EnvironmentsPanel />}
                 {activePanel === 'favorites' && <FavoritesPanel />}
-                {activePanel === 'sync' && <SyncPanel />}
               </div>
             </ScrollArea>
 

@@ -1,9 +1,8 @@
-import { Minus, Square, X, Cloud, CloudOff, Loader2, Moon, Laptop, Sun } from 'lucide-react'
+import { Minus, Square, X, Moon, Laptop, Sun } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useThemeStore } from '@/stores/theme-store'
 import { useEnvironmentStore } from '@/stores/environment-store'
-import { useSyncStore } from '@/lib/sync/sync-store'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 export default function TitleBar() {
@@ -11,15 +10,6 @@ export default function TitleBar() {
   const environments = useEnvironmentStore((s) => s.environments)
   const setActiveEnvironment = useEnvironmentStore((s) => s.setActiveEnvironment)
   const activeEnv = environments.find((e) => e.isActive)
-  const syncStatus = useSyncStore((s) => s.status)
-  const syncError = useSyncStore((s) => s.error)
-
-  const syncLabel =
-    syncStatus === 'connected' ? 'Sync connected' :
-    syncStatus === 'syncing' ? 'Syncing…' :
-    syncStatus === 'connecting' ? 'Connecting…' :
-    syncStatus === 'error' ? `Sync error: ${syncError || 'Unknown'}` :
-    'Sync disconnected'
 
   return (
     <header className="flex h-11 shrink-0 items-center gap-2 px-2.5 app-region-drag">
@@ -66,19 +56,6 @@ export default function TitleBar() {
       </div>
 
       <div className="app-region-no-drag flex items-center gap-0.5">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span className="flex h-7 w-7 items-center justify-center">
-              {syncStatus === 'connected' && <Cloud className="h-3.5 w-3.5 text-good" />}
-              {syncStatus === 'syncing' && <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />}
-              {syncStatus === 'error' && <CloudOff className="h-3.5 w-3.5 text-bad" />}
-              {syncStatus === 'disconnected' && <CloudOff className="h-3.5 w-3.5 text-faint" />}
-              {syncStatus === 'connecting' && <Loader2 className="h-3.5 w-3.5 animate-spin text-faint" />}
-            </span>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">{syncLabel}</TooltipContent>
-        </Tooltip>
-
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
