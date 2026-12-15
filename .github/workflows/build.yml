@@ -46,7 +46,17 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
           SHA: ${{ github.sha }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
+          notes_file=".github/release-notes/${VERSION}.md"
+          if [ -f "$notes_file" ]; then
+            {
+              echo "body<<EOF"
+              cat "$notes_file"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
             commits=$(git log --no-merges --pretty=format:"- %s (%h)" -20)
           else
