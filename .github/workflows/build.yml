@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - dev
   workflow_dispatch:
 
 permissions:
@@ -16,6 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
       body: ${{ steps.notes.outputs.body }}
     steps:
       - name: Checkout
@@ -28,8 +30,15 @@ jobs:
         shell: bash
         run: |
           base_version=$(node -p "require('./package.json').version.split('-')[0]" | tr -d '\r')
-          version="$base_version-autobuild${{ github.run_number }}"
+          if [ "${GITHUB_REF_NAME}" = "main" ]; then
+            version="$base_version"
+            prerelease="false"
+          else
+            version="$base_version-autobuild${{ github.run_number }}"
+            prerelease="true"
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
 
       - name: Generate release notes
         id: notes
@@ -119,14 +128,14 @@ jobs:
           path: release-assets
           merge-multiple: true
 
-      - name: Create prerelease
+      - name: Create release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ needs.prepare.outputs.version }}
           name: v${{ needs.prepare.outputs.version }}
           body: ${{ needs.prepare.outputs.body }}
-          prerelease: true
-          make_latest: false
+          prerelease: ${{ needs.prepare.outputs.prerelease == 'true' }}
+          make_latest: ${{ needs.prepare.outputs.prerelease == 'false' }}
           files: release-assets/*
           fail_on_unmatched_files: true
           generate_release_notes: false
